@@ -3,15 +3,15 @@
 ..\obj\oled.o: ..\SYSTEM\sys\sys.h
 ..\obj\oled.o: ..\USER\stm32f4xx.h
 ..\obj\oled.o: ..\CORE\core_cm4.h
-..\obj\oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
+..\obj\oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
 ..\obj\oled.o: ..\CORE\core_cmInstr.h
 ..\obj\oled.o: ..\CORE\core_cmFunc.h
 ..\obj\oled.o: ..\CORE\core_cm4_simd.h
 ..\obj\oled.o: ..\USER\system_stm32f4xx.h
 ..\obj\oled.o: ..\CORE\arm_math.h
 ..\obj\oled.o: ..\CORE\core_cm4.h
-..\obj\oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\string.h
-..\obj\oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\math.h
+..\obj\oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\string.h
+..\obj\oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\math.h
 ..\obj\oled.o: ..\USER\stm32f4xx_conf.h
 ..\obj\oled.o: ..\FWLIB\inc\stm32f4xx_adc.h
 ..\obj\oled.o: ..\USER\stm32f4xx.h
@@ -40,6 +40,6 @@
 ..\obj\oled.o: ..\FWLIB\inc\stm32f4xx_dac.h
 ..\obj\oled.o: ..\FWLIB\inc\stm32f4xx_dcmi.h
 ..\obj\oled.o: ..\FWLIB\inc\stm32f4xx_fsmc.h
-..\obj\oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdlib.h
+..\obj\oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdlib.h
 ..\obj\oled.o: ..\HARDWARE\Inc\oledfont.h
 ..\obj\oled.o: ..\SYSTEM\delay\delay.h

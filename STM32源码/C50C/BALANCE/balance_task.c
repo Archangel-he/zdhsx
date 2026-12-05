@@ -87,7 +87,7 @@ static void Lab_Control(void)
     if(!isfinite(in.actual_wz) || !isfinite(vx) || !isfinite(vy) || span<=0){traffic_mission.fault=1;in.actual_wz=0;vx=vy=0;}
     in.flags=s.vision_flags;in.sign=s.sign;
     in.vision_seq=s.vision_sequence;in.error=s.line_error;in.heading=s.line_heading;
-    traffic_diag_link=in.link_ok;traffic_diag_camera=in.vision_ok;
+    traffic_diag_link=in.link_ok;traffic_diag_camera=in.link_ok && s.k210_alive;
     traffic_diag_range=in.range_ok;traffic_diag_line=(in.flags&TF_LINE)!=0;
     traffic_diag_mm=in.distance;
     traffic_diag_disabled=robot.voltage<20.0f?1:EN==0?2:robot_check.errorflag?3:
