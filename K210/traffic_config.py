@@ -7,8 +7,8 @@ GREEN = (15, 95, -90, -20, -40, 100)
 # Traffic-light meaning requested: a sufficiently large red/green object.
 # Full image by default; overlays are drawn ONLY AFTER all detections.
 LIGHT_ROI = (0, 0, 320, 240)
-LIGHT_MIN_PIXELS = 700
-LIGHT_MIN_AREA = 900
+LIGHT_MIN_PIXELS = 5973  # 7680 * 700 / 900, rounded
+LIGHT_MIN_AREA = 7680
 # Search the whole image so a close / low-mounted sign is not cropped out.
 SIGN_ROI = (0, 0, 320, 240)
 SIGN_MIN_SIDE = 26
