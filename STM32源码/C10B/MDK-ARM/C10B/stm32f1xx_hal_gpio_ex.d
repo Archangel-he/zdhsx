@@ -6,14 +6,14 @@ c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xe.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Include/core_cm3.h
-c10b\stm32f1xx_hal_gpio_ex.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
+c10b\stm32f1xx_hal_gpio_ex.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Include/cmsis_version.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Include/cmsis_compiler.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/system_stm32f1xx.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-c10b\stm32f1xx_hal_gpio_ex.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
+c10b\stm32f1xx_hal_gpio_ex.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc_ex.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h
 c10b\stm32f1xx_hal_gpio_ex.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio_ex.h

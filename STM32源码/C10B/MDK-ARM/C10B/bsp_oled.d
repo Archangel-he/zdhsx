@@ -1,6 +1,6 @@
 c10b\bsp_oled.o: ..\WHEELTEC_BSP\bsp_oled.c
 c10b\bsp_oled.o: ../WHEELTEC_BSP/Inc/bsp_oled.h
-c10b\bsp_oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
+c10b\bsp_oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
 c10b\bsp_oled.o: ../WHEELTEC_BSP/Inc/oledfont.h
 c10b\bsp_oled.o: ../Core/Inc/gpio.h
 c10b\bsp_oled.o: ../Core/Inc/main.h
@@ -17,7 +17,7 @@ c10b\bsp_oled.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
 c10b\bsp_oled.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/system_stm32f1xx.h
 c10b\bsp_oled.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 c10b\bsp_oled.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-c10b\bsp_oled.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
+c10b\bsp_oled.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
 c10b\bsp_oled.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc_ex.h
 c10b\bsp_oled.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h
 c10b\bsp_oled.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio_ex.h

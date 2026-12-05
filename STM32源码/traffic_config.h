@@ -18,7 +18,6 @@
 #define TRAFFIC_YIELD_COOLDOWN_MS 10000U /* begins after 5 s wait finishes */
 #define TRAFFIC_ARROW_GONE_MS 800U
 #define TRAFFIC_LINK_TIMEOUT_MS 200U
-#define TRAFFIC_VISION_TIMEOUT_MS 350U
 #define TRAFFIC_RANGE_TIMEOUT_MS 500U /* bounded last-good hold, matching obstacle reference */
 #define TRAFFIC_RANGE_STOP_MM 100U
 #define TRAFFIC_RANGE_CLEAR_MM 120U

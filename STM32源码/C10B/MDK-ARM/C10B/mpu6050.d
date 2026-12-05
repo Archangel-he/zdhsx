@@ -1,12 +1,12 @@
 c10b\mpu6050.o: ..\WHEELTEC_BSP\MPU6050\MPU6050.c
 c10b\mpu6050.o: ..\WHEELTEC_BSP\MPU6050\MPU6050.h
-c10b\mpu6050.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
+c10b\mpu6050.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdint.h
 c10b\mpu6050.o: ../WHEELTEC_BSP/MPU6050/DMP/inv_mpu.h
 c10b\mpu6050.o: ../WHEELTEC_BSP/MPU6050/DMP/inv_mpu_dmp_motion_driver.h
 c10b\mpu6050.o: ../WHEELTEC_BSP/MPU6050/DMP/dmpKey.h
 c10b\mpu6050.o: ../WHEELTEC_BSP/MPU6050/DMP/dmpmap.h
-c10b\mpu6050.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stdio.h
-c10b\mpu6050.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\math.h
+c10b\mpu6050.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stdio.h
+c10b\mpu6050.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\math.h
 c10b\mpu6050.o: ../WHEELTEC_BSP/Inc/bsp_siic.h
 c10b\mpu6050.o: ../Core/Inc/main.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
@@ -22,7 +22,7 @@ c10b\mpu6050.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
 c10b\mpu6050.o: ../Drivers/CMSIS/Device/ST/STM32F1xx/Include/system_stm32f1xx.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-c10b\mpu6050.o: C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
+c10b\mpu6050.o: D:\keil_v5\ARM\ARMCLANG\Bin\..\include\stddef.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc_ex.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio.h
 c10b\mpu6050.o: ../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_gpio_ex.h

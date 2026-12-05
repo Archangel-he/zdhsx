@@ -138,7 +138,7 @@ static void Lab_Loop(void)
         p.flags=flags;p.sequence=lab_seq++;
         p.range_age_ms=(uint16_t)(now-lab_echo_at>65535?65535:now-lab_echo_at);
         p.imu_age_ms=(uint16_t)(now-lab3_imu_stamp>65535?65535:now-lab3_imu_stamp);
-        p.k210_alive=seen && age<TRAFFIC_VISION_TIMEOUT_MS;
+        p.k210_alive=seen;
         p.k210_cx=v.cx;p.k210_size=v.area;p.vision_flags=seen?v.flags:0;p.sign=seen?v.sign:0;
         p.vision_sequence=v.sequence;p.vision_age_ms=(uint16_t)age;
         p.line_error=v.error;p.line_heading=v.heading;p.sign_score=v.score;
@@ -161,8 +161,8 @@ static void Lab_Loop(void)
         }else{
             OLED_ShowString(48,30,"--.--");OLED_ShowString(32,42,"-.---");
         }
-        OLED_ShowString(0,54,vision_seen && now-vision_at<TRAFFIC_VISION_TIMEOUT_MS?"CAM OK S:":"CAM LOST");
-        if(vision_seen && now-vision_at<TRAFFIC_VISION_TIMEOUT_MS)OLED_ShowNumber(72,54,vision.sign,1,12);
+        OLED_ShowString(0,54,vision_seen?"CAM OK S:":"CAM LOST");
+        if(vision_seen)OLED_ShowNumber(72,54,vision.sign,1,12);
         OLED_Refresh_Gram();
     }
 }

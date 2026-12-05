@@ -37,7 +37,7 @@ UART_RX_PIN = 0
 UART_TX_PIN = 1
 UART_BAUD = 115200
 FRAME_PERIOD_MS = 50  # upper frame-rate limit, not a synthetic heartbeat
-FRAME_MAX_PROCESS_MS = 500  # a late image result must not be advertised as fresh
+FRAME_MAX_PROCESS_MS = 1000  # a late image result must not be advertised as fresh
 SHOW_LCD = True
 DEBUG_PERIOD_MS = 500
 

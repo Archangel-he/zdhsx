@@ -73,8 +73,7 @@ static void Lab_Control(void)
      * latch a fault; a straight startup delay must not lock out forever. */
     if(traffic_diag_slow){in.dt_ms=0;if(traffic_mission.turn_phase || traffic_mission.shift_phase)traffic_mission.fault=1;}
     in.link_ok=C10B_LinkAlive() && s.version==TRAFFIC_VERSION;
-    in.vision_ok=in.link_ok && s.k210_alive && (s.vision_flags&TF_CAMERA_OK) &&
-        (uint32_t)s.vision_age_ms+age<TRAFFIC_VISION_TIMEOUT_MS;
+    in.vision_ok=in.link_ok && s.k210_alive && (s.vision_flags&TF_CAMERA_OK);
     /* No echo is a clear distance under the requested policy, not a lost link. */
     in.range_ok=in.link_ok && !(s.flags&4);
     in.distance=Traffic_RangeMM(s.distance,(s.flags&1) &&
