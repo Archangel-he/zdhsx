@@ -1,0 +1,12 @@
+{
+  "C10B": {
+    "status": "Programming Done / Verify OK",
+    "time": "2026-12-05 14:58:21 Asia/Shanghai",
+    "firmware": "C10B_单次鸣笛.hex"
+  },
+  "C50C": {
+    "status": "Programming Done / Verify OK",
+    "time": "2026-12-05 15:13:47 Asia/Shanghai",
+    "firmware": "C50C_单次鸣笛.hex"
+  }
+}

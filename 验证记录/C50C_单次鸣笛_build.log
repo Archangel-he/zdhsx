@@ -1,0 +1,19 @@
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'C:\Users\A1366\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin'
+Build target 'Mec_Car'
+compiling balance_task.c...
+..\BALANCE\balance_task.c(1186): warning:  #177-D: function "Get_APPcmd"  was declared but never referenced
+  static void Get_APPcmd(void)
+..\BALANCE\balance_task.c(1270): warning:  #177-D: function "Remote_Control"  was declared but never referenced
+  static void Remote_Control(void)
+..\BALANCE\balance_task.c(1457): warning:  #177-D: function "PS2_control"  was declared but never referenced
+  static void PS2_control(void)
+..\BALANCE\balance_task.c(1621): warning:  #177-D: function "robot_mode_check"  was declared but never referenced
+  static void robot_mode_check(void)
+..\BALANCE\balance_task.c(2326): warning:  #177-D: function "Deep_SelfCheck"  was declared but never referenced
+  static uint8_t Deep_SelfCheck( u16 RATE )
+..\BALANCE\balance_task.c: 5 warnings, 0 errors
+linking...
+Program Size: Code=56480 RO-data=5952 RW-data=600 ZI-data=40008  
+FromELF: creating hex file...
+"..\OBJ\Mec_Car.axf" - 0 Error(s), 5 Warning(s).
+Build Time Elapsed:  00:00:02
