@@ -1,25 +1,63 @@
 #ifndef TRAFFIC_TUNING_H
 #define TRAFFIC_TUNING_H
 
-/* 场地调参。修改后编译 C50C 的 Mec_Car 目标。 */
-#define TRAFFIC_CRUISE_MPS 0.12f
-#define TRAFFIC_LEFT_ANGLE_DEG 90.0f
-#define TRAFFIC_RIGHT_ANGLE_DEG 90.0f
-#define TRAFFIC_UTURN_ANGLE_DEG 180.0f
-/* 识别后到发出刹车指令前，按编码器累计向前行驶的距离。 */
-#define TRAFFIC_LEFT_ENTRY_M 0.00f
-#define TRAFFIC_RIGHT_ENTRY_M 0.00f
-#define TRAFFIC_TURN_EXIT_M 0.15f /* 转完后低速对线的路程，0 关闭 */
-#define TRAFFIC_TURN_EXIT_MPS 0.07f
-#define TRAFFIC_TURN_EXIT_MAX_VY 0.04f /* 麦轮横移回线的速度上限，0 禁用 */
+/* 场地调参。建议先校准入弯点，再校准转角，最后调出弯回线。
+ * 只改数值，保留浮点数末尾的 f。改数值后 Build 并下载 C50C 的 Mec_Car 目标。
+ */
 
+/* 前进速度 */
+
+/* 正常前进目标速度（m/s）。当前 0.12 即 12 cm/s。越大越快，实际入弯停车点也可能更靠后。 */
 #define TRAFFIC_CRUISE_MPS 0.12f
+
+/* 入弯位置 */
+
+/* 识别左转牌后，继续巡线走多少米再发停车指令。转早就加大，0 代表立即发停车指令。 */
+#define TRAFFIC_LEFT_ENTRY_M 0.00f
+/* 识别右转牌后的对应距离（m）。例如 0.05 表示再走 5 cm 才发停车指令。 */
+#define TRAFFIC_RIGHT_ENTRY_M 0.00f
+
+/* 这两段距离按编码器前进量累计，停着等障碍时基本不会消耗。
+ * 发停车指令后还有制动距离，现场以车实际停稳的位置为准。
+ */
+
+/* 转角和转速 */
+
+/* 左转目标角（度，填正数）。实车左转过头就减小，转不够就增大。 */
+#define TRAFFIC_LEFT_ANGLE_DEG 90.0f
+/* 右转目标角（度，填正数）。右转方向由程序确定，左右分别校准。 */
+#define TRAFFIC_RIGHT_ANGLE_DEG 90.0f
+/* 掉头目标角（度，填正数）。用于掉头牌触发的原地转向。 */
+#define TRAFFIC_UTURN_ANGLE_DEG 180.0f
+/* 离目标角还较远时的原地转速（rad/s）。越大转得越快，制动时越容易转过头。 */
 #define TRAFFIC_TURN_RADPS 0.45f
+/* 接近目标角时的原地转速（rad/s）。末段还冲得太快就调低，轮子转不动就略调高。 */
 #define TRAFFIC_TURN_SLOW_RADPS 0.18f
+/* 剩余角度低于此值时切到慢速（rad）。0.25 rad 约 14°，调大就更早减速。 */
 #define TRAFFIC_TURN_SLOW_RAD 0.25f
+
+/* 出弯回线 */
+
+/* 转完并停稳后，低速对线持续的向前距离（m）。回线段太短就加大，0 关闭该阶段。 */
+#define TRAFFIC_TURN_EXIT_M 0.15f
+/* 出弯的前进速度上限（m/s）。偏移明显时可调低，给横移和转向留出时间。 */
+#define TRAFFIC_TURN_EXIT_MPS 0.07f
+/* 出弯时横向速度的上限（m/s），随新巡线帧的横向误差变化。
+ * 回线太慢就加大，来回摆动就减小，0 关闭横移。看不到线时只有低速前进。
+ */
+#define TRAFFIC_TURN_EXIT_MAX_VY 0.04f
+
+/* 巡线纠偏 */
+
+/* 横向偏移对转向的影响。偏在一边回线慢就加大，左右来回摆就减小。 */
 #define TRAFFIC_LINE_KP 0.32f
+/* 相邻视觉帧横向偏移变化对转向的影响。边线跳动导致转向突变时可调低。 */
 #define TRAFFIC_LINE_KD 0.02f
+/* 线在画面中倾斜时的转向修正。车头斜着走、对正太慢就适当加大。 */
 #define TRAFFIC_HEADING_KP 0.10f
+/* 巡线纠偏的最大角速度（rad/s）。限制的是巡线，原地转弯另用上面的转速。 */
 #define TRAFFIC_LINE_MAX_RADPS 0.25f
-#define TRAFFIC_CURVE_SLOW_FRACTION 0.35f /* 纠偏达到角速度上限时的减速比例 */
+/* 巡线角速度达到上限时，前进目标速度减少的比例。0.35 表示最多减 35%。 */
+#define TRAFFIC_CURVE_SLOW_FRACTION 0.35f
+
 #endif
