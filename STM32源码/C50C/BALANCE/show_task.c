@@ -135,6 +135,7 @@ static void OLED_ShowTask(void)
     case 9:reason="NO LINE";break;
     case 10:reason=traffic_diag_link?"CAM INVALID":"LINK LOST";break;
     case 13:reason="DIAGONAL";break;case 14:reason="SHIFT WAIT";break;
+    case 15:reason="TURN ENTRY";break;case 16:reason="TURN EXIT";break;
     case 11:reason="FAULT";break;
     case 12:reason=traffic_diag_slow?"TICK DELAY":traffic_diag_disabled==1?"LOW BAT":
         traffic_diag_disabled==2?"EN OFF":traffic_diag_disabled==3?"MOTOR ERR":

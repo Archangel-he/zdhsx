@@ -4,17 +4,19 @@
 #include "traffic_protocol.h"
 #include "../traffic_config.h"
 enum { TS_READY,TS_FOLLOW,TS_OBSTACLE,TS_STOP_SIGN,TS_YIELD,TS_RED,
-       TS_TURN_BRAKE,TS_TURN,TS_TURN_SETTLE,TS_NO_LINE,TS_LINK,TS_FAULT,TS_DISABLED,TS_SHIFT,TS_SHIFT_SETTLE };
+       TS_TURN_BRAKE,TS_TURN,TS_TURN_SETTLE,TS_NO_LINE,TS_LINK,TS_FAULT,TS_DISABLED,TS_SHIFT,TS_SHIFT_SETTLE,TS_TURN_ENTRY,TS_TURN_EXIT };
 typedef struct {
     uint32_t now,dt_ms;
     uint8_t link_ok,vision_ok,enabled,stopped,range_ok;
     uint16_t distance,vision_seq;
     uint8_t flags,sign;
     int16_t error,heading;
-    float actual_wz,actual_vy;
+    float actual_wz,actual_vy,actual_vx;
 } TrafficInput;
 typedef struct {
     float vx,vy,wz,turn_angle,last_error,turn_target,shift_m;
+    float turn_entry_m,turn_exit_m;
+    uint8_t turn_exit,exit_line_ready;
     uint8_t shift_phase,horn_event,turn_sign;
     uint16_t signs_used; /* One bit per sign; cleared only by Traffic_Init at boot. */
     int8_t shift_dir;
@@ -35,14 +37,20 @@ static uint16_t Traffic_RangeMM(uint16_t mm,int valid)
 }
 static uint32_t Traffic_Elapsed(uint32_t now,uint32_t then){return now-then;}
 static void Traffic_Init(TrafficMission *m){memset(m,0,sizeof(*m));}
+static float Traffic_ForwardStep(const TrafficInput *i)
+{
+    return i->actual_vx>0 && i->dt_ms<=100 ? i->actual_vx*i->dt_ms*.001f : 0;
+}
 static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
 {
     int new_frame=i->vision_ok && (!m->seen || i->vision_seq!=m->last_seq);
     float error,derivative=0,remaining;
     m->vx=m->vy=m->wz=0;m->horn_event=0;m->state=TS_READY;
     /* Continue observing physical rotation during a safety pause / braking. */
-    if(m->turn_phase>=2 && i->dt_ms<=100)
+    if((m->turn_phase==2 || m->turn_phase==3) && i->dt_ms<=100)
         m->turn_angle+=i->actual_wz*TRAFFIC_ODOM_SIGN*TRAFFIC_ODOM_SCALE*(i->dt_ms*0.001f)*m->turn_dir;
+    if(m->turn_phase==4)m->turn_entry_m-=Traffic_ForwardStep(i);
+    if(m->turn_exit)m->turn_exit_m-=Traffic_ForwardStep(i);
     if(m->shift_phase && i->dt_ms<=100)
         m->shift_m+=i->actual_vy*TRAFFIC_SHIFT_SIGN*m->shift_dir*i->dt_ms*.001f;
     if(new_frame){
@@ -65,13 +73,17 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
         }
         if(i->sign>=SIGN_LEFT && i->sign<=SIGN_KEEP_RIGHT && i->sign!=SIGN_HORN &&
            !(m->signs_used & (1U<<i->sign)) && !m->turn_phase && !m->shift_phase){
-            m->signs_used|=1U<<i->sign;m->settling=0;
+            m->signs_used|=1U<<i->sign;m->settling=0;m->turn_exit=0;
             if(i->sign==SIGN_KEEP_LEFT || i->sign==SIGN_KEEP_RIGHT){
                 m->shift_phase=1;m->shift_dir=i->sign==SIGN_KEEP_LEFT?1:-1;
                 m->shift_m=0;m->shift_ms=0;
             }else{
                 m->turn_dir=i->sign==SIGN_RIGHT?-1:1;m->turn_phase=1;m->turn_sign=i->sign;
-                m->turn_target=i->sign==SIGN_UTURN?3.14159265f:TRAFFIC_TURN_ANGLE_RAD;
+                m->turn_target=(i->sign==SIGN_UTURN?TRAFFIC_UTURN_ANGLE_DEG:
+                    i->sign==SIGN_RIGHT?TRAFFIC_RIGHT_ANGLE_DEG:TRAFFIC_LEFT_ANGLE_DEG)*0.01745329252f;
+                m->turn_entry_m=i->sign==SIGN_UTURN?0:
+                    i->sign==SIGN_RIGHT?TRAFFIC_RIGHT_ENTRY_M:TRAFFIC_LEFT_ENTRY_M;
+                if(m->turn_entry_m>0)m->turn_phase=4;
                 m->turn_angle=0;m->turn_ms=0;
             }
         }
@@ -99,7 +111,8 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
     if(m->stop_hold){m->state=TS_STOP_SIGN;goto paused;}
     if(m->red_latched){m->state=TS_RED;goto paused;}
     if(m->yield_wait){m->state=TS_YIELD;goto paused;}
-    if(m->turn_phase){
+    if(m->turn_phase==4 && m->turn_entry_m<=0)m->turn_phase=1;
+    if(m->turn_phase && m->turn_phase!=4){
         m->line_tracking=0;
         if(m->turn_phase==1){
             m->state=TS_TURN_BRAKE;
@@ -118,6 +131,9 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
             else if(!m->settling){m->settling=1;m->settle_at=i->now;}
             else if(Traffic_Elapsed(i->now,m->settle_at)>=TRAFFIC_STOP_SETTLE_MS){
                 m->turn_phase=0;m->settling=0;
+                m->turn_exit=TRAFFIC_TURN_EXIT_M>0;
+                m->turn_exit_m=TRAFFIC_TURN_EXIT_M;
+                m->exit_line_ready=0;
             }
             return;
         }
@@ -147,17 +163,22 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
         m->vy=m->shift_dir*TRAFFIC_SHIFT_SIGN*TRAFFIC_SHIFT_VY;
         return;
     }
-    /* No visible line: drive straight by default, never reuse stale steering. */
-    m->state=TS_FOLLOW;m->vx=TRAFFIC_CRUISE_MPS;
-    if(!(i->flags&TF_LINE)){m->line_tracking=0;m->last_error=0;return;}
+    if(m->turn_exit && m->turn_exit_m<=0)m->turn_exit=0;
+    m->state=m->turn_phase==4?TS_TURN_ENTRY:m->turn_exit?TS_TURN_EXIT:TS_FOLLOW;
+    m->vx=TRAFFIC_CRUISE_MPS;
+    if(m->turn_exit && m->vx>TRAFFIC_TURN_EXIT_MPS)m->vx=TRAFFIC_TURN_EXIT_MPS;
+    if(m->turn_exit && new_frame)m->exit_line_ready=1;
+    if(!(i->flags&TF_LINE) || (m->turn_exit && !m->exit_line_ready)){
+        m->line_tracking=0;m->last_error=0;return;
+    }
     error=i->error/1000.0f;
     if(new_frame){
-        /* Derivative per observation, deliberately not per 10 ms control tick. */
         if(m->line_tracking)derivative=error-m->last_error;
         m->last_error=error;
     }
-    m->line_tracking=1;m->state=TS_FOLLOW;
-    m->vx=TRAFFIC_CRUISE_MPS;
+    m->line_tracking=1;
+    /* Positive image error means line on the right; negative Vy moves right. */
+    if(m->turn_exit)m->vy=-TRAFFIC_TURN_EXIT_MAX_VY*error;
     m->wz=TRAFFIC_LINE_STEER_SIGN*(TRAFFIC_LINE_KP*error+TRAFFIC_LINE_KD*derivative+TRAFFIC_HEADING_KP*i->heading/1000.0f);
     if(m->wz>TRAFFIC_LINE_MAX_RADPS)m->wz=TRAFFIC_LINE_MAX_RADPS;
     if(m->wz<-TRAFFIC_LINE_MAX_RADPS)m->wz=-TRAFFIC_LINE_MAX_RADPS;

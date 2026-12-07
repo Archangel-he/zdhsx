@@ -81,7 +81,7 @@ static void Lab_Control(void)
     in.enabled=!Turn_Off() && !charger.AllowRecharge && !robot_check.DeepCheck;
     in.stopped=fabsf(a)<TRAFFIC_STOP_SPEED_MPS && fabsf(b)<TRAFFIC_STOP_SPEED_MPS &&
         fabsf(c)<TRAFFIC_STOP_SPEED_MPS && fabsf(d)<TRAFFIC_STOP_SPEED_MPS;
-    in.actual_vy=vy;
+    in.actual_vx=vx;in.actual_vy=vy;
     in.actual_wz=span>0?(-a-b+c+d)/(4.0f*span):0;
     if(!isfinite(in.actual_wz) || !isfinite(vx) || !isfinite(vy) || span<=0){traffic_mission.fault=1;in.actual_wz=0;vx=vy=0;}
     in.flags=s.vision_flags;in.sign=s.sign;
@@ -93,9 +93,9 @@ static void Lab_Control(void)
         robot_control.SoftWare_Stop?4:charger.AllowRecharge?5:robot_check.DeepCheck?6:0;
     if(traffic_diag_slow)in.enabled=0;
     Traffic_Update(&traffic_mission,&in);
-    if(traffic_mission.state==TS_FOLLOW){
+    if(traffic_mission.state==TS_FOLLOW || traffic_mission.state==TS_TURN_ENTRY || traffic_mission.state==TS_TURN_EXIT){
         float turn_fraction=fminf(fabsf(traffic_mission.wz)/TRAFFIC_LINE_MAX_RADPS,1.0f);
-        traffic_mission.vx*=1.0f-0.35f*turn_fraction;
+        traffic_mission.vx*=1.0f-TRAFFIC_CURVE_SLOW_FRACTION*turn_fraction;
     }
     robot_control.Vx=traffic_mission.vx;robot_control.Vy=traffic_mission.vy;robot_control.Vz=traffic_mission.wz;
     /* Zero command bypasses the acceleration smoother for every stop reason.
@@ -111,7 +111,7 @@ static void Lab_Control(void)
     Drive_Motor(robot_control.Vx,robot_control.Vy,robot_control.Vz);
     elapsed+=in.dt_ms*.001f;total+=sqrtf(vx*vx+vy*vy)*in.dt_ms*.001f;
     lab_mission.total=total;lab_mission.average=elapsed>0?total/elapsed:0;
-    lab_mission.state=traffic_mission.state;lab_mission.blocked=traffic_mission.state!=TS_FOLLOW && traffic_mission.state!=TS_TURN && traffic_mission.state!=TS_SHIFT;
+    lab_mission.state=traffic_mission.state;lab_mission.blocked=traffic_mission.state!=TS_FOLLOW && traffic_mission.state!=TS_TURN && traffic_mission.state!=TS_SHIFT && traffic_mission.state!=TS_TURN_ENTRY && traffic_mission.state!=TS_TURN_EXIT;
     Lab_SendStats();
 }
 
