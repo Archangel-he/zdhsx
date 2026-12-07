@@ -8,7 +8,7 @@
 /* 前进速度 */
 
 /* 正常前进目标速度（m/s）。当前 0.12 即 12 cm/s。越大越快，实际入弯停车点也可能更靠后。 */
-#define TRAFFIC_CRUISE_MPS 0.12f
+#define TRAFFIC_CRUISE_MPS 0.60f
 
 /* 入弯位置 */
 
@@ -24,17 +24,13 @@
 /* 转角和转速 */
 
 /* 左转目标角（度，填正数）。实车左转过头就减小，转不够就增大。 */
-#define TRAFFIC_LEFT_ANGLE_DEG 90.0f
+#define TRAFFIC_LEFT_ANGLE_DEG 77.0f
 /* 右转目标角（度，填正数）。右转方向由程序确定，左右分别校准。 */
-#define TRAFFIC_RIGHT_ANGLE_DEG 90.0f
+#define TRAFFIC_RIGHT_ANGLE_DEG 77.0f
 /* 掉头目标角（度，填正数）。用于掉头牌触发的原地转向。 */
 #define TRAFFIC_UTURN_ANGLE_DEG 180.0f
-/* 离目标角还较远时的原地转速（rad/s）。越大转得越快，制动时越容易转过头。 */
-#define TRAFFIC_TURN_RADPS 0.45f
-/* 接近目标角时的原地转速（rad/s）。末段还冲得太快就调低，轮子转不动就略调高。 */
-#define TRAFFIC_TURN_SLOW_RADPS 0.18f
-/* 剩余角度低于此值时切到慢速（rad）。0.25 rad 约 14°，调大就更早减速。 */
-#define TRAFFIC_TURN_SLOW_RAD 0.25f
+/* 左转、右转和掉头全程的固定角速度（rad/s），达到目标角度后停车。 */
+#define TRAFFIC_TURN_RADPS 0.90f
 
 /* 出弯回线 */
 

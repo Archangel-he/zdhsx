@@ -140,7 +140,7 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
         m->turn_ms+=i->dt_ms;
         if(m->turn_ms>=(m->turn_sign==SIGN_UTURN?TRAFFIC_UTURN_TIMEOUT_MS:TRAFFIC_TURN_TIMEOUT_MS)){m->fault=1;m->state=TS_FAULT;return;}
         m->state=TS_TURN;
-        m->wz=m->turn_dir*TRAFFIC_TURN_SIGN*(remaining<TRAFFIC_TURN_SLOW_RAD?TRAFFIC_TURN_SLOW_RADPS:TRAFFIC_TURN_RADPS);
+        m->wz=m->turn_dir*TRAFFIC_TURN_SIGN*TRAFFIC_TURN_RADPS;
         return;
     }
     if(m->shift_phase){
