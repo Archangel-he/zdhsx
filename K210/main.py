@@ -85,6 +85,7 @@ def lights(img):
     return flags
 
 last_lane = None
+lane_band_hits = ()
 scene_light = 0
 _dark_frames = 0
 _manual_boost = False
@@ -116,7 +117,7 @@ def adapt_dark_scene():
             pass
 
 
-def lane_edge_pairs(img, roi, expected_x, width_range):
+def lane_edges(img, roi):
     x, y, width, height = roi
     rows = (y + height//4, y + height//2, y + height*3//4)
     profile = [sum(gray(img.get_pixel(px, py)) for py in rows)//3
@@ -138,22 +139,77 @@ def lane_edge_pairs(img, roi, expected_x, width_range):
             edges.append((px,contrast))
         if len(edges)>=10:
             break
-    middle_width = (width_range[0]+width_range[1])/2
-    pairs = []
-    for left,lc in edges:
-        for right,rc in edges:
-            gap = right-left
-            if width_range[0]<=gap<=width_range[1]:
-                center = (left+right)/2
-                penalty = abs(gap-middle_width)*1.5 + abs(center-expected_x)*0.12
-                pairs.append((center,0,min(lc,rc)-penalty))
-    pairs.sort(key=lambda item:item[2],reverse=True)
-    return pairs[:4]
+    return edges
 
 
-def lane_candidates(img, roi, expected_x, width_range):
-    if cfg.LANE_MODE == 'two_edges':
-        return lane_edge_pairs(img, roi, expected_x, width_range)
+def fit_edge_tracks(bands, expected):
+    # Each candidate pair proposes two straight boundaries. Require evidence
+    # in at least three image bands before using that geometry for steering.
+    best_score, best = -1e9, None
+    for index, (y0, pairs0) in enumerate(bands):
+        for y1, pairs1 in bands[index+1:]:
+            span = y1-y0
+            if span<28:
+                continue
+            for l0,r0,_ in pairs0:
+                for l1,r1,_ in pairs1:
+                    left_step, right_step = (l1-l0)/span, (r1-r0)/span
+                    spread = right_step-left_step
+                    if not (0.65<=spread<=2.8 and left_step<=-0.28 and right_step>=0.28):
+                        continue
+                    hits, quality = [], 0
+                    for y,pairs in bands:
+                        left = l0+left_step*(y-y0)
+                        right = r0+right_step*(y-y0)
+                        closest, residual = None, 15
+                        for l,r,contrast in pairs:
+                            drift = abs(l-left)+abs(r-right)
+                            if drift<residual:
+                                closest,residual=(l,r,contrast),drift
+                        if closest:
+                            hits.append((y,closest[0],closest[1]))
+                            quality += min(closest[2],65)*0.15-residual
+                    if len(hits)<3 or hits[-1][0]-hits[0][0]<28 or hits[-1][0]<78:
+                        continue
+                    y_far,y_near=cfg.LANE_REFERENCE_Y
+                    middle_step=(left_step+right_step)/2
+                    far=(l0+r0)/2+middle_step*(y_far-y0)
+                    near=(l0+r0)/2+middle_step*(y_near-y0)
+                    if not (0<=far<320 and 0<=near<320):
+                        continue
+                    near_width = r0-l0+spread*(y_near-y0)
+                    if not 200<=near_width<=310:
+                        continue
+                    score = (len(hits)*22+quality-abs(near_width-244)*0.14
+                             -(abs(far-expected[0])+abs(near-expected[1]))*0.12)
+                    if score>best_score:
+                        best_score,best=score,(far,near,hits)
+    if best is None:
+        return None
+    # Refit the centre using all agreeing bands, keeping the output reference
+    # rows fixed even when the set of visible bands changes.
+    _,_,hits=best
+    count=len(hits)
+    mean_y=sum(y for y,_,_ in hits)/count
+    mean_x=sum((l+r)/2 for _,l,r in hits)/count
+    slope=sum((y-mean_y)*((l+r)/2-mean_x) for y,l,r in hits)/sum((y-mean_y)**2 for y,_,_ in hits)
+    far,near=(mean_x+slope*(y-mean_y) for y in cfg.LANE_REFERENCE_Y)
+    return (far,near,hits) if 0<=far<320 and 0<=near<320 else None
+
+
+def adaptive_lane(img, expected):
+    bands=[]
+    for roi in cfg.LANE_ROIS:
+        y=roi[1]+roi[3]//2
+        edges=lane_edges(img,roi)[:6]
+        pairs=[(l,r,min(lc,rc)) for l,lc in edges for r,rc in edges
+               if 100<=r-l<=295]
+        pairs.sort(key=lambda pair:pair[2],reverse=True)
+        bands.append((y,pairs[:6]))
+    return fit_edge_tracks(bands,expected)
+
+
+def lane_candidates(img, roi, expected_x):
     x, _, width, _ = roi
     hist = img.get_histogram(roi=roi)
     light = hist.get_percentile(0.70).l_value()
@@ -184,17 +240,25 @@ def lane_candidates(img, roi, expected_x, width_range):
 
 
 def lane(img):
-    global last_lane
+    global last_lane, lane_band_hits
     expected = last_lane or cfg.LANE_CENTER_X
-    far = lane_candidates(img, cfg.LANE_ROIS[0], expected[0], cfg.LANE_EDGE_WIDTHS[0])
-    near = lane_candidates(img, cfg.LANE_ROIS[1], expected[1], cfg.LANE_EDGE_WIDTHS[1])
-    pairs = [(f, n) for f in far for n in near if abs(f[0] - n[0]) <= cfg.LANE_PAIR_MAX_DX]
-    if not pairs:
-        last_lane = None
-        return False, 0, 0, 160, 0
-    f, n = min(pairs, key=lambda p: abs(p[0][0] - expected[0]) + abs(p[1][0] - expected[1])
-               + 0.4 * abs(p[0][0] - p[1][0]) - 0.5 * (p[0][2] + p[1][2]))
-    far_x, near_x = f[0], n[0]
+    lane_band_hits=()
+    area=0
+    if cfg.LANE_MODE == 'two_edges':
+        result=adaptive_lane(img,expected)
+        if result is None:
+            last_lane=None
+            return False,0,0,160,0
+        far_x,near_x,lane_band_hits=result
+    else:
+        far,near=[lane_candidates(img,roi,x) for roi,x in zip(cfg.LANE_ROIS,expected)]
+        pairs=[(f,n) for f in far for n in near if abs(f[0]-n[0])<=cfg.LANE_PAIR_MAX_DX]
+        if not pairs:
+            last_lane=None
+            return False,0,0,160,0
+        f,n=min(pairs,key=lambda p: abs(p[0][0]-expected[0])+abs(p[1][0]-expected[1])
+                +0.4*abs(p[0][0]-p[1][0])-0.5*(p[0][2]+p[1][2]))
+        far_x,near_x,area=f[0],n[0],f[1]+n[1]
     if last_lane is not None:
         alpha = cfg.LANE_SMOOTH_NEW
         far_x = expected[0] + alpha * (far_x - expected[0])
@@ -204,7 +268,7 @@ def lane(img):
     slope = (far_x - cfg.LANE_CENTER_X[0]) - offset
     error = 0 if abs(offset) <= cfg.LANE_DEADBAND_PX else int(offset * 1000 / 160)
     heading = 0 if abs(slope) <= cfg.LANE_DEADBAND_PX else int(slope * 1000 / 160)
-    return True, error, heading, int(near_x), f[1] + n[1]
+    return True, error, heading, int(near_x), area
 
 
 def signs(img):
@@ -294,7 +358,11 @@ def run():
                     img.draw_rectangle(rect, color=(255,255,0))
                 for roi in cfg.LANE_ROIS:
                     img.draw_rectangle(roi, color=(0,0,255))
-                if valid and last_lane is not None:
+                if valid and cfg.LANE_MODE == 'two_edges':
+                    for y,left,right in lane_band_hits:
+                        img.draw_cross(left,y,color=(255,255,0))
+                        img.draw_cross(right,y,color=(255,255,0))
+                elif valid and last_lane is not None:
                     for point, roi in zip(last_lane, cfg.LANE_ROIS):
                         img.draw_cross(int(point), roi[1] + roi[3] // 2, color=(255,255,0))
                 img.draw_string(0,0,'S:%d Q:%d L:%d R:%d G:%d' %
