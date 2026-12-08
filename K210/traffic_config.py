@@ -24,9 +24,9 @@ MIN_CONTRAST = 12
 # "center_line": follows existing single black tape.
 # "two_edges": follows midpoint of two separated black lane boundaries.
 LANE_MODE = "two_edges"
-LANE_ROIS = ((2, 46, 316, 14), (2, 82, 316, 14))
+LANE_ROIS = ((2, 59, 316, 14), (2, 95, 316, 14))
 # Measured in the image, far band then near band.
-LANE_EDGE_WIDTHS = ((157, 189), (209, 241))
+LANE_EDGE_WIDTHS = ((176, 208), (228, 260))
 LANE_CENTER_X = (160, 160)
 LANE_MIN_PIXELS = 24
 LANE_MIN_L_GAP = 6
