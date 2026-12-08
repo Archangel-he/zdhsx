@@ -116,7 +116,44 @@ def adapt_dark_scene():
             pass
 
 
-def lane_candidates(img, roi, expected_x):
+def lane_edge_pairs(img, roi, expected_x, width_range):
+    x, y, width, height = roi
+    rows = (y + height//4, y + height//2, y + height*3//4)
+    profile = [sum(gray(img.get_pixel(px, py)) for py in rows)//3
+               for px in range(x, x+width)]
+    prefix = [0]
+    for value in profile:
+        prefix.append(prefix[-1]+value)
+    peaks = []
+    for col in range(9, width-9):
+        left = (prefix[col-5]-prefix[col-9])//4
+        right = (prefix[col+10]-prefix[col+6])//4
+        ink = (prefix[col+3]-prefix[col-2])//5
+        contrast = min(left, right)-ink
+        if contrast>=max(18, cfg.LANE_MIN_SIDE_CONTRAST):
+            peaks.append((contrast,col+x))
+    edges = []
+    for contrast,px in sorted(peaks,reverse=True):
+        if all(abs(px-cx)>10 for cx,_ in edges):
+            edges.append((px,contrast))
+        if len(edges)>=10:
+            break
+    middle_width = (width_range[0]+width_range[1])/2
+    pairs = []
+    for left,lc in edges:
+        for right,rc in edges:
+            gap = right-left
+            if width_range[0]<=gap<=width_range[1]:
+                center = (left+right)/2
+                penalty = abs(gap-middle_width)*1.5 + abs(center-expected_x)*0.12
+                pairs.append((center,0,min(lc,rc)-penalty))
+    pairs.sort(key=lambda item:item[2],reverse=True)
+    return pairs[:4]
+
+
+def lane_candidates(img, roi, expected_x, width_range):
+    if cfg.LANE_MODE == 'two_edges':
+        return lane_edge_pairs(img, roi, expected_x, width_range)
     x, _, width, _ = roi
     hist = img.get_histogram(roi=roi)
     light = hist.get_percentile(0.70).l_value()
@@ -142,19 +179,15 @@ def lane_candidates(img, roi, expected_x):
             contrast = min(gray(img.get_pixel(left, cy)), gray(img.get_pixel(right, cy))) - dark
             if contrast >= cfg.LANE_MIN_SIDE_CONTRAST:
                 candidates.append((cx, b.pixels(), contrast))
-    if cfg.LANE_MODE == 'two_edges':
-        candidates = [((a[0] + b[0]) / 2, a[1] + b[1], min(a[2], b[2]))
-                      for a in candidates for b in candidates
-                      if b[0] - a[0] >= cfg.LANE_MIN_EDGE_SEPARATION]
     candidates.sort(key=lambda c: abs(c[0] - expected_x) - 0.5 * c[2])
     return candidates[:6]
 
 
 def lane(img):
     global last_lane
-    expected = last_lane or (160, 160)
-    far = lane_candidates(img, cfg.LANE_ROIS[0], expected[0])
-    near = lane_candidates(img, cfg.LANE_ROIS[1], expected[1])
+    expected = last_lane or cfg.LANE_CENTER_X
+    far = lane_candidates(img, cfg.LANE_ROIS[0], expected[0], cfg.LANE_EDGE_WIDTHS[0])
+    near = lane_candidates(img, cfg.LANE_ROIS[1], expected[1], cfg.LANE_EDGE_WIDTHS[1])
     pairs = [(f, n) for f in far for n in near if abs(f[0] - n[0]) <= cfg.LANE_PAIR_MAX_DX]
     if not pairs:
         last_lane = None
@@ -167,7 +200,8 @@ def lane(img):
         far_x = expected[0] + alpha * (far_x - expected[0])
         near_x = expected[1] + alpha * (near_x - expected[1])
     last_lane = (far_x, near_x)
-    offset, slope = near_x - 160, far_x - near_x
+    offset = near_x - cfg.LANE_CENTER_X[1]
+    slope = (far_x - cfg.LANE_CENTER_X[0]) - offset
     error = 0 if abs(offset) <= cfg.LANE_DEADBAND_PX else int(offset * 1000 / 160)
     heading = 0 if abs(slope) <= cfg.LANE_DEADBAND_PX else int(slope * 1000 / 160)
     return True, error, heading, int(near_x), f[1] + n[1]

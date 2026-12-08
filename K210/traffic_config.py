@@ -23,8 +23,11 @@ GRID = 24
 MIN_CONTRAST = 12
 # "center_line": follows existing single black tape.
 # "two_edges": follows midpoint of two separated black lane boundaries.
-LANE_MODE = "center_line"
-LANE_ROIS = ((15, 180, 290, 18), (15, 215, 290, 20))
+LANE_MODE = "two_edges"
+LANE_ROIS = ((2, 46, 316, 14), (2, 82, 316, 14))
+# Measured in the image, far band then near band.
+LANE_EDGE_WIDTHS = ((157, 189), (209, 241))
+LANE_CENTER_X = (160, 160)
 LANE_MIN_PIXELS = 24
 LANE_MIN_L_GAP = 6
 LANE_MIN_SIDE_CONTRAST = 10
@@ -32,7 +35,6 @@ LANE_PAIR_MAX_DX = 95
 LANE_SMOOTH_NEW = 0.55
 LANE_DEADBAND_PX = 4
 LANE_MAX_BLOB_WIDTH = 110
-LANE_MIN_EDGE_SEPARATION = 55
 UART_RX_PIN = 0
 UART_TX_PIN = 1
 UART_BAUD = 115200

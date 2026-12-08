@@ -1,6 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
-#include "../STM32源码/shared/traffic_mission.h"
+#include "../STM32婧愮爜/shared/traffic_mission.h"
 int main(void){
  TrafficMission m; TrafficInput i={0};
  assert(Traffic_RangeMM(65535,0)==3000);
@@ -33,7 +33,16 @@ int main(void){
  i.flags|=TF_LINE;i.sign=SIGN_STOP;i.vision_seq++;Traffic_Update(&m,&i);assert(m.state==TS_STOP_SIGN);
  i.sign=SIGN_NONE;i.now=100;i.vision_seq++;Traffic_Update(&m,&i);assert(m.state==TS_STOP_SIGN);
  i.now=3099;Traffic_Update(&m,&i);assert(m.state==TS_STOP_SIGN);
- i.now=3100;Traffic_Update(&m,&i);assert(m.state==TS_FOLLOW);
+ i.now=3100;i.vision_seq++;Traffic_Update(&m,&i);assert(m.state==TS_FOLLOW);
+ i.flags=TF_CAMERA_OK;i.vision_seq++;i.now+=10;Traffic_Update(&m,&i);
+ assert(m.vx==TRAFFIC_LINE_CREEP_MPS && m.wz==0);
+ i.now+=TRAFFIC_LINE_LOST_MS;Traffic_Update(&m,&i);
+ assert(m.state==TS_NO_LINE && m.vx==0);
+ i.flags|=TF_LINE;Traffic_Update(&m,&i);
+ assert(m.state==TS_NO_LINE && m.vx==0); /* duplicate frame */
+ i.vision_seq++;Traffic_Update(&m,&i);assert(m.state==TS_FOLLOW && m.vx>0);
+ Traffic_Init(&m);i.flags=TF_CAMERA_OK;Traffic_Update(&m,&i);
+ assert(m.state==TS_NO_LINE && m.vx==0); /* no blind startup */
  i.link_ok=0;Traffic_Update(&m,&i);assert(m.state==TS_LINK&&m.vx==0);
  puts("PASS: 3m normalization, default forward, no stale steering, obstacle brake, red latch, STOP 3s, link-loss");
  return 0;

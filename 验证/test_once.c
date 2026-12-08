@@ -1,6 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
-#include "../STM32源码/shared/traffic_mission.h"
+#include "../STM32婧愮爜/shared/traffic_mission.h"
 static void tick(TrafficMission*m,TrafficInput*i){
     i->now+=10;i->vision_seq++;
     i->actual_wz=m->wz;i->actual_vy=m->vy;
@@ -41,7 +41,7 @@ int main(void){
     /* Link loss / red / disable never rearm completed signs. */
     i.link_ok=i.vision_ok=i.enabled=0;tick(&m,&i);assert(m.signs_used==0x3fe);
     i.link_ok=i.vision_ok=i.enabled=1;i.flags|=TF_RED;tick(&m,&i);assert(m.state==TS_RED);
-    i.flags=TF_CAMERA_OK|TF_GREEN;tick(&m,&i);assert(m.state==TS_FOLLOW);
+    i.flags=TF_CAMERA_OK|TF_GREEN|TF_LINE;tick(&m,&i);assert(m.state==TS_FOLLOW);
     Traffic_Init(&m);i.sign=SIGN_HORN;tick(&m,&i);assert(m.horn_event);
     Traffic_Init(&m);i.sign=SIGN_YIELD;tick(&m,&i);assert(m.yield_wait);
     puts("PASS: all nine signs once per boot, YIELD stays ignored after 10s, distinct signs independent, reboot rearms");

@@ -8,7 +8,7 @@
 /* 前进速度 */
 
 /* 正常前进目标速度（m/s）。当前 0.12 即 12 cm/s。越大越快，实际入弯停车点也可能更靠后。 */
-#define TRAFFIC_CRUISE_MPS 0.60f
+#define TRAFFIC_CRUISE_MPS 0.12f
 
 /* 入弯位置 */
 
