@@ -1,0 +1,4 @@
+# Keil build outputs and machine-local window settings
+/STM32源码/C10B/MDK-ARM/C10B/
+/STM32源码/C50C/OBJ/
+/STM32源码/**/*.uvguix.*
