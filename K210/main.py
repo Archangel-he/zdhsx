@@ -119,9 +119,15 @@ def adapt_dark_scene():
 
 def lane_edges(img, roi):
     x, y, width, height = roi
-    rows = (y + height//4, y + height//2, y + height*3//4)
-    profile = [sum(gray(img.get_pixel(px, py)) for py in rows)//3
-               for px in range(x, x+width)]
+    center_row = y + height//2
+    rows = (y + height//4, center_row, y + height*3//4)
+    samples = [[gray(img.get_pixel(px, py)) for px in range(x, x+width)]
+               for py in rows]
+    row = samples[1]
+    profile = [(a+b+c)//3 for a,b,c in zip(*samples)]
+    # Measure the continuous dark run on one row. Averaging three rows
+    # can make a thin diagonal tile seam look wider than it really is.
+    min_width = 4 if center_row < 72 else 5
     prefix = [0]
     for value in profile:
         prefix.append(prefix[-1]+value)
@@ -135,8 +141,25 @@ def lane_edges(img, roi):
             peaks.append((contrast,col+x))
     edges = []
     for contrast,px in sorted(peaks,reverse=True):
-        if all(abs(px-cx)>10 for cx,_ in edges):
-            edges.append((px,contrast))
+        col = px-x
+        left_floor = sum(row[col-9:col-5])//4
+        right_floor = sum(row[col+6:col+10])//4
+        floor = min(left_floor,right_floor)
+        darkest = min(range(col-3,col+4),key=lambda i:row[i])
+        if floor-row[darkest]<18:
+            continue
+        threshold = (floor+row[darkest])//2
+        left = right = darkest
+        while left>0 and row[left-1]<=threshold and right-left<20:
+            left -= 1
+        while right+1<width and row[right+1]<=threshold and right-left<20:
+            right += 1
+        tape_width = right-left+1
+        if not min_width<=tape_width<=18 or left==0 or right==width-1:
+            continue
+        center = x+(left+right)//2
+        if all(abs(center-cx)>10 for cx,_,_ in edges):
+            edges.append((center,contrast,tape_width))
         if len(edges)>=10:
             break
     return edges
@@ -202,8 +225,8 @@ def adaptive_lane(img, expected):
     for roi in cfg.LANE_ROIS:
         y=roi[1]+roi[3]//2
         edges=lane_edges(img,roi)[:6]
-        pairs=[(l,r,min(lc,rc)) for l,lc in edges for r,rc in edges
-               if 100<=r-l<=295]
+        pairs=[(l,r,min(lc,rc)) for l,lc,lw in edges for r,rc,rw in edges
+               if 100<=r-l<=295 and max(lw,rw)<=2*min(lw,rw)]
         pairs.sort(key=lambda pair:pair[2],reverse=True)
         bands.append((y,pairs[:6]))
     return fit_edge_tracks(bands,expected)
