@@ -2,3 +2,9 @@
 /STM32源码/C10B/MDK-ARM/C10B/
 /STM32源码/C50C/OBJ/
 /STM32源码/**/*.uvguix.*
+
+# Assembly listing and local editor logs
+/STM32源码/C10B/MDK-ARM/startup_stm32f103xe.lst
+/STM32源码/C50C/USER/.vscode/keil-assistant.log
+/STM32源码/C50C/USER/.vscode/uv4.log
+/STM32源码/C50C/USER/.vscode/uv4.log.lock
