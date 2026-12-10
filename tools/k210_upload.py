@@ -120,38 +120,16 @@ def deploy(board, sources):
             continue
         pending.append((name, path, path + ".upload-" + suffix, data))
 
-    if not pending:
-        return
-    backup = Path(tempfile.mkdtemp(prefix="zdhsx-k210-backup-"))
-    print(f"旧文件备份到 {backup}", flush=True)
     for name, path, staged, data in pending:
-        if name in directory:
-            (backup / name).write_bytes(board.read(path))
         board.stage(staged, data)
         if board.digest(staged) != checksum(data):
             raise RuntimeError(f"{name} 临时文件校验失败")
-    updated = []
-    try:
-        for name, path, staged, data in pending:
-            updated.append((name, path))
-            board.run(f"os.rename({staged!r},{path!r})")
-            if board.digest(path) != checksum(data):
-                raise RuntimeError(f"{name} 读回校验失败")
-            print(f"写入并校验  {name}", flush=True)
-    except Exception:
-        for name, path in reversed(updated):
-            old = backup / name
-            try:
-                if old.exists():
-                    recovery = path + ".restore-" + suffix
-                    board.stage(recovery, old.read_bytes())
-                    board.run(f"os.rename({recovery!r},{path!r})")
-                else:
-                    remove = f"try:\n os.remove({path!r})\nexcept OSError:\n pass"
-                    board.run(f"exec({remove!r})")
-            except Exception as error:
-                print(f"恢复 {name} 失败：{error}。备份在 {backup}", file=sys.stderr)
-        raise
+
+    for name, path, staged, data in pending:
+        board.run(f"os.rename({staged!r},{path!r})")
+        if board.digest(path) != checksum(data):
+            raise RuntimeError(f"{name} 读回校验失败")
+        print(f"写入并校验  {name}", flush=True)
 
 
 def main():
