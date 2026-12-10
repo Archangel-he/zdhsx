@@ -23,8 +23,7 @@ typedef struct {
     uint32_t shift_ms;
     uint8_t state,red_latched,stop_hold,stop_absent,yield_wait,yield_timing;
     uint8_t turn_phase,fault,seen,blocked;
-    uint8_t line_tracking,settling,line_seen;
-    uint32_t last_line_at;
+    uint8_t line_tracking,settling;
     int8_t turn_dir;
     uint16_t last_seq;
     uint32_t stop_absent_at,yield_at,turn_ms,settle_at;
@@ -134,7 +133,7 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
                 m->turn_phase=0;m->settling=0;
                 m->turn_exit=TRAFFIC_TURN_EXIT_M>0;
                 m->turn_exit_m=TRAFFIC_TURN_EXIT_M;
-                m->exit_line_ready=0;m->line_seen=0;
+                m->exit_line_ready=0;
             }
             return;
         }
@@ -168,16 +167,13 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
     m->state=m->turn_phase==4?TS_TURN_ENTRY:m->turn_exit?TS_TURN_EXIT:TS_FOLLOW;
     m->vx=TRAFFIC_CRUISE_MPS;
     if(m->turn_exit && m->vx>TRAFFIC_TURN_EXIT_MPS)m->vx=TRAFFIC_TURN_EXIT_MPS;
-    if(new_frame && (i->flags&TF_LINE)){
-        m->line_seen=1;m->last_line_at=i->now;
-        if(m->turn_exit)m->exit_line_ready=1;
-    }
-    if(!m->line_seen || Traffic_Elapsed(i->now,m->last_line_at)>=TRAFFIC_LINE_LOST_MS){
-        m->state=TS_NO_LINE;m->vx=0;
+    if(new_frame && (i->flags&TF_LINE) && m->turn_exit)
+        m->exit_line_ready=1;
+    /* Without a usable double edge, keep the current forward target. */
+    if(!(i->flags&TF_LINE) || (m->turn_exit && !m->exit_line_ready)){
         m->line_tracking=0;m->last_error=0;return;
     }
     if(!(i->flags&TF_LINE) || (m->turn_exit && !m->exit_line_ready)){
-        if(m->vx>TRAFFIC_LINE_CREEP_MPS)m->vx=TRAFFIC_LINE_CREEP_MPS;
         m->line_tracking=0;m->last_error=0;return;
     }
     error=i->error/1000.0f;
