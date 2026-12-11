@@ -212,8 +212,9 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
         return;
     }
     if(m->shift_phase){
+        float target=m->shift_dir>0?TRAFFIC_LEFT_SHIFT_M:TRAFFIC_RIGHT_SHIFT_M;
         m->line_tracking=0;
-        if(m->shift_m>=TRAFFIC_SHIFT_M)m->shift_phase=3;
+        if(m->shift_m>=target)m->shift_phase=3;
         if(m->shift_phase==1 || m->shift_phase==3){
             m->state=TS_SHIFT_SETTLE;
             if(!i->stopped)m->settling=0;

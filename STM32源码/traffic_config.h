@@ -25,7 +25,6 @@
 #define TRAFFIC_CAL_FRAME_TIMEOUT_MS 1500U
 #define TRAFFIC_CAL_MIN_RADPS 0.12f
 #define TRAFFIC_CAL_HEADING_TOL 35 /* normalized image error, not degrees */
-#define TRAFFIC_SHIFT_M 0.40f
 #define TRAFFIC_SHIFT_VY 0.10f
 #define TRAFFIC_SHIFT_SIGN 1.0f /* positive Vy is left; verify wheels lifted */
 #define TRAFFIC_SHIFT_TIMEOUT_MS 12000U
