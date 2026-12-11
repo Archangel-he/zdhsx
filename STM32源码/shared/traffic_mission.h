@@ -6,7 +6,7 @@
 #include "../traffic_config.h"
 enum { TS_READY,TS_FOLLOW,TS_OBSTACLE,TS_STOP_SIGN,TS_YIELD,TS_RED,
        TS_TURN_BRAKE,TS_TURN,TS_TURN_SETTLE,TS_NO_LINE,TS_LINK,TS_FAULT,TS_DISABLED,TS_SHIFT,TS_SHIFT_SETTLE,TS_TURN_ENTRY,TS_TURN_EXIT,
-       TS_CAL_WAIT,TS_CAL_SHIFT,TS_CAL_ALIGN,TS_CAL_LIMIT };
+       TS_CAL_WAIT,TS_CAL_SHIFT,TS_CAL_ALIGN };
 typedef struct {
     uint32_t now,dt_ms;
     uint8_t link_ok,vision_ok,enabled,stopped,range_ok;
@@ -21,8 +21,7 @@ typedef struct {
     uint8_t turn_exit,exit_line_ready;
     uint8_t calibrating,cal_kind,cal_frames,cal_aligned,cal_turning;
     int16_t cal_heading;
-    float cal_shift_m;
-    uint32_t cal_move_ms,cal_frame_at;
+    uint32_t cal_frame_at;
     uint8_t shift_phase,horn_event,turn_sign;
     uint16_t signs_used; /* One bit per sign; cleared only by Traffic_Init at boot. */
     int8_t shift_dir;
@@ -46,8 +45,6 @@ static void Traffic_StartCalibration(TrafficMission *m)
 {
     m->calibrating=1;
     m->cal_kind=m->cal_frames=m->cal_aligned=m->cal_turning=0;
-    m->cal_shift_m=0;
-    m->cal_move_ms=0;
 }
 static void Traffic_Init(TrafficMission *m)
 {
@@ -60,10 +57,6 @@ static void Traffic_Calibrate(TrafficMission *m,const TrafficInput *i,int new_fr
     m->line_tracking=0;
     m->last_error=0;
     m->state=TS_CAL_WAIT;
-    if(m->cal_shift_m>=TRAFFIC_CAL_MAX_SHIFT_M || m->cal_move_ms>=TRAFFIC_CAL_MOVE_LIMIT_MS){
-        m->state=TS_CAL_LIMIT;
-        return;
-    }
     if(new_frame && (i->flags&TF_LINE_SAMPLE)){
         m->cal_frame_at=i->now;
         m->cal_heading=i->heading;
@@ -112,10 +105,6 @@ static void Traffic_Update(TrafficMission *m,const TrafficInput *i)
 {
     int new_frame=i->vision_ok && (!m->seen || i->vision_seq!=m->last_seq);
     float error,derivative=0,remaining;
-    if(m->calibrating && i->dt_ms<=100){
-        m->cal_shift_m+=fabsf(i->actual_vy)*i->dt_ms*.001f;
-        if(m->vy!=0 || m->wz!=0)m->cal_move_ms+=i->dt_ms;
-    }
     m->vx=m->vy=m->wz=0;m->horn_event=0;m->state=TS_READY;
     /* Continue observing physical rotation during a safety pause / braking. */
     if((m->turn_phase==2 || m->turn_phase==3) && i->dt_ms<=100)

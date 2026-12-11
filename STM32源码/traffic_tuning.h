@@ -45,7 +45,6 @@
 
 /* Calibration at boot and after left/right turns. */
 #define TRAFFIC_CAL_SHIFT_MPS 0.04f /* lateral search speed (m/s) */
-#define TRAFFIC_CAL_MAX_SHIFT_M 0.15f /* cumulative lateral travel limit (m) */
 #define TRAFFIC_CAL_MAX_RADPS 0.25f /* maximum in-place alignment speed (rad/s) */
 
 /* 巡线纠偏 */

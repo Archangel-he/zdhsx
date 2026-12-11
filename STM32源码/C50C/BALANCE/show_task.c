@@ -127,23 +127,25 @@ static void OLED_ShowTask(void)
     divider=0;
     OLED_Clear();
     const char *reason="READY";
+    /* Display codes group mission states on the OLED only. */
+    uint8_t display_code=0;
     switch(lab_mission.state){
-    case 1:reason="RUN";break;
-    case 2:reason=traffic_diag_range?"OBSTACLE":"NO ECHO";break;
-    case 3:reason="STOP SIGN";break;case 4:reason="YIELD";break;
-    case 5:reason="RED HOLD";break;case 6:case 7:case 8:reason="TURN";break;
-    case 9:reason="NO LINE";break;
-    case 10:reason=traffic_diag_link?"CAM INVALID":"LINK LOST";break;
-    case 13:reason="DIAGONAL";break;case 14:reason="SHIFT WAIT";break;
-    case 15:reason="TURN ENTRY";break;case 16:reason="TURN EXIT";break;
-    case 17:reason="CAL WAIT";break;case 18:reason="CAL SHIFT";break;
-    case 19:reason="CAL ALIGN";break;case 20:reason="CAL LIMIT";break;
-    case 11:reason="FAULT";break;
-    case 12:reason=traffic_diag_slow?"TICK DELAY":traffic_diag_disabled==1?"LOW BAT":
+    case 1:display_code=1;reason="RUN";break;
+    case 2:display_code=2;reason=traffic_diag_range?"OBSTACLE":"NO RANGE";break;
+    case 3:display_code=3;reason="STOP SIGN";break;case 4:display_code=3;reason="YIELD";break;
+    case 5:display_code=3;reason="RED HOLD";break;case 6:case 7:case 8:display_code=4;reason="TURN";break;
+    case 9:display_code=5;reason="NO LINE";break;
+    case 10:display_code=7;reason=traffic_diag_link?"CAM INVALID":"LINK LOST";break;
+    case 13:display_code=4;reason="DIAGONAL";break;case 14:display_code=4;reason="SHIFT WAIT";break;
+    case 15:display_code=4;reason="TURN ENTRY";break;case 16:display_code=4;reason="TURN EXIT";break;
+    case 17:display_code=5;reason="CAL WAIT";break;case 18:display_code=5;reason="CAL SHIFT";break;
+    case 19:display_code=5;reason="CAL ALIGN";break;
+    case 11:display_code=8;reason="FAULT";break;
+    case 12:display_code=8;reason=traffic_diag_slow?"TICK DELAY":traffic_diag_disabled==1?"LOW BAT":
         traffic_diag_disabled==2?"EN OFF":traffic_diag_disabled==3?"MOTOR ERR":
         traffic_diag_disabled==4?"SOFT STOP":traffic_diag_disabled==5?"CHARGING":"DISABLED";break;
     }
-    OLED_ShowNumber(0,0,lab_mission.state,2,12);
+    OLED_ShowNumber(0,0,display_code,1,12);
     OLED_ShowString(20,0,(u8*)reason);
     OLED_ShowString(0,15,traffic_diag_camera?"CAM OK":"CAM LOST");
     OLED_ShowString(68,15,traffic_diag_line?"L:1":"L:0");
