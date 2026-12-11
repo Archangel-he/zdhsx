@@ -9,6 +9,9 @@
 #define TF_RED 2
 #define TF_GREEN 4
 #define TF_CAMERA_OK 8
+#define TF_LINE_LEFT 16
+#define TF_LINE_RIGHT 32
+#define TF_LINE_SAMPLE 64
 enum { SIGN_NONE, SIGN_STOP, SIGN_YIELD, SIGN_STRAIGHT, SIGN_LEFT, SIGN_RIGHT, SIGN_HORN, SIGN_UTURN, SIGN_KEEP_LEFT, SIGN_KEEP_RIGHT };
 /* Little endian on the wire. CRC16-CCITT-FALSE: poly 1021, init FFFF. */
 static uint16_t Traffic_CRC(const uint8_t *p,unsigned n)
@@ -55,7 +58,7 @@ static int Traffic_Feed(TrafficParser *s,uint8_t byte,unsigned length,uint8_t h1
 }
 static int Traffic_VisionValid(const TrafficVision *v)
 {
-    return v->version==TRAFFIC_VERSION && !(v->flags&0xf0) && v->sign<=SIGN_KEEP_RIGHT &&
+    return v->version==TRAFFIC_VERSION && !(v->flags&0x80) && v->sign<=SIGN_KEEP_RIGHT &&
         v->error>=-1000 && v->error<=1000 && v->heading>=-1000 && v->heading<=1000 &&
         v->cx<320 && v->score<=100;
 }

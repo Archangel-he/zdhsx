@@ -43,6 +43,11 @@
  */
 #define TRAFFIC_TURN_EXIT_MAX_VY 0.04f
 
+/* Calibration at boot and after left/right turns. */
+#define TRAFFIC_CAL_SHIFT_MPS 0.04f /* lateral search speed (m/s) */
+#define TRAFFIC_CAL_MAX_SHIFT_M 0.15f /* cumulative lateral travel limit (m) */
+#define TRAFFIC_CAL_MAX_RADPS 0.25f /* maximum in-place alignment speed (rad/s) */
+
 /* 巡线纠偏 */
 
 /* 横向偏移对转向的影响。偏在一边回线慢就加大，左右来回摆就减小。 */

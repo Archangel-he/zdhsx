@@ -21,6 +21,11 @@
 #define TRAFFIC_RANGE_DEFAULT_MM 3000U /* requested no-echo / far-distance value */
 /* error > 0 means the line is right of image centre, so negative yaw. */
 #define TRAFFIC_LINE_STEER_SIGN -1.0f
+#define TRAFFIC_CAL_CONFIRM_FRAMES 2U
+#define TRAFFIC_CAL_FRAME_TIMEOUT_MS 1500U
+#define TRAFFIC_CAL_MOVE_LIMIT_MS 5000U
+#define TRAFFIC_CAL_MIN_RADPS 0.12f
+#define TRAFFIC_CAL_HEADING_TOL 35 /* normalized image error, not degrees */
 #define TRAFFIC_SHIFT_M 0.40f
 #define TRAFFIC_SHIFT_VY 0.10f
 #define TRAFFIC_SHIFT_SIGN 1.0f /* positive Vy is left; verify wheels lifted */

@@ -5,7 +5,7 @@ import sensor, image, time, lcd
 from fpioa_manager import fm
 from machine import UART
 import traffic_config as cfg
-from traffic_protocol import encode, LINE, RED, GREEN, CAMERA_OK
+from traffic_protocol import encode, LINE, RED, GREEN, CAMERA_OK, LINE_LEFT, LINE_RIGHT, LINE_SAMPLE
 from sign_features import extract, classify, gray
 from sign_templates import TEMPLATES
 
@@ -220,16 +220,49 @@ def fit_edge_tracks(bands, expected):
     return (far,near,hits) if 0<=far<320 and 0<=near<320 else None
 
 
+def single_edge(bands):
+    # Trace the same tape across scan bands before interpreting its slope.
+    best = None
+    ambiguous = False
+    for index, (y0, edges0) in enumerate(bands):
+        for y1, edges1 in bands[index+1:]:
+            if y1-y0 < 30:
+                continue
+            for x0, _, _ in edges0:
+                for x1, _, _ in edges1:
+                    slope = (x1-x0)/(y1-y0)
+                    if not 0.28 <= abs(slope) <= 2.8:
+                        continue
+                    hits = []
+                    for y, edges in bands:
+                        predicted_x = x0+slope*(y-y0)
+                        if any(abs(x-predicted_x) <= 5 for x, _, _ in edges):
+                            hits.append(y)
+                    if len(hits) < 3 or hits[-1]-hits[0] < 30 or hits[-1] < 87:
+                        continue
+                    side = LINE_LEFT if slope < 0 else LINE_RIGHT
+                    near_x = x0+slope*(cfg.LANE_REFERENCE_Y[1]-y0)
+                    if best is None or len(hits) > best[0]:
+                        best = (len(hits), side, near_x)
+                        ambiguous = False
+                    elif len(hits) == best[0] and (side != best[1] or abs(near_x-best[2]) > 14):
+                        ambiguous = True
+    return best[1] if best and not ambiguous else 0
+
+
 def adaptive_lane(img, expected):
     bands=[]
+    candidates=[]
     for roi in cfg.LANE_ROIS:
         y=roi[1]+roi[3]//2
         edges=lane_edges(img,roi)[:6]
+        candidates.append((y,edges))
         pairs=[(l,r,min(lc,rc)) for l,lc,lw in edges for r,rc,rw in edges
                if 100<=r-l<=295 and max(lw,rw)<=2*min(lw,rw)]
         pairs.sort(key=lambda pair:pair[2],reverse=True)
         bands.append((y,pairs[:6]))
-    return fit_edge_tracks(bands,expected)
+    double = fit_edge_tracks(bands,expected)
+    return double, 0 if double else single_edge(candidates)
 
 
 def lane_candidates(img, roi, expected_x):
@@ -268,17 +301,17 @@ def lane(img):
     lane_band_hits=()
     area=0
     if cfg.LANE_MODE == 'two_edges':
-        result=adaptive_lane(img,expected)
+        result,side=adaptive_lane(img,expected)
         if result is None:
             last_lane=None
-            return False,0,0,160,0
+            return side,0,0,160,0
         far_x,near_x,lane_band_hits=result
     else:
         far,near=[lane_candidates(img,roi,x) for roi,x in zip(cfg.LANE_ROIS,expected)]
         pairs=[(f,n) for f in far for n in near if abs(f[0]-n[0])<=cfg.LANE_PAIR_MAX_DX]
         if not pairs:
             last_lane=None
-            return False,0,0,160,0
+            return 0,0,0,160,0
         f,n=min(pairs,key=lambda p: abs(p[0][0]-expected[0])+abs(p[1][0]-expected[1])
                 +0.4*abs(p[0][0]-p[1][0])-0.5*(p[0][2]+p[1][2]))
         far_x,near_x,area=f[0],n[0],f[1]+n[1]
@@ -291,7 +324,7 @@ def lane(img):
     slope = (far_x - cfg.LANE_CENTER_X[0]) - offset
     error = 0 if abs(offset) <= cfg.LANE_DEADBAND_PX else int(offset * 1000 / 160)
     heading = 0 if abs(slope) <= cfg.LANE_DEADBAND_PX else int(slope * 1000 / 160)
-    return True, error, heading, int(near_x), area
+    return LINE, error, heading, int(near_x), area
 
 
 def signs(img):
@@ -365,10 +398,10 @@ def run():
             if stable and sign_ms <= cfg.FRAME_MAX_PROCESS_MS:
                 uart.write(encode(seq, flags, sign=stable, score=stable_score))
                 seq = (seq+1) & 65535
-            valid, error, heading, cx, area = lane(img)
+            lane_flags, error, heading, cx, area = lane(img)
+            valid = bool(lane_flags & LINE)
             now = time.ticks_ms()
-            if valid:
-                flags |= LINE
+            flags |= lane_flags | LINE_SAMPLE
             if time.ticks_diff(now,start) > cfg.FRAME_MAX_PROCESS_MS:
                 flags &= ~CAMERA_OK
                 last_lane = None
@@ -390,7 +423,8 @@ def run():
                         img.draw_cross(int(point), roi[1] + roi[3] // 2, color=(255,255,0))
                 img.draw_string(0,0,'S:%d Q:%d L:%d R:%d G:%d' %
                                 (stable,stable_score,valid,bool(flags&RED),bool(flags&GREEN)),color=(255,255,255))
-                img.draw_string(0,16,'C:%d ms:%d B:%d' % (bool(flags&CAMERA_OK),time.ticks_diff(now,start),scene_light),color=(255,255,255))
+                lane_label = {LINE:'2', LINE_LEFT:'L', LINE_RIGHT:'R'}.get(lane_flags, '-')
+                img.draw_string(0,16,'C:%d ms:%d B:%d LN:%s' % (bool(flags&CAMERA_OK),time.ticks_diff(now,start),scene_light,lane_label),color=(255,255,255))
                 draw_sign_label(img, stable)
                 lcd.display(img)
             if time.ticks_diff(now, debug_at) >= cfg.DEBUG_PERIOD_MS:
